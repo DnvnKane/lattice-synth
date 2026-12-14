@@ -20,6 +20,15 @@ if(LATTICE_BUILD_TOOLS)
   add_subdirectory(tools/render)
 endif()
 
+if(LATTICE_BUILD_PLUGIN)
+  FetchContent_Declare(JUCE
+    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+    GIT_TAG 9.0.7
+    GIT_SHALLOW TRUE)
+  FetchContent_MakeAvailable(JUCE)
+  add_subdirectory(plugin)
+endif()
+
 if(LATTICE_BUILD_TESTS)
   FetchContent_Declare(Catch2
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
