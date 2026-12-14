@@ -20,3 +20,27 @@ jobs:
         run: cmake --build build -j4
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  windows-vst3:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DLATTICE_BUILD_TOOLS=OFF
+      - name: Build VST3 and DSP tests
+        run: cmake --build build --config Release --target Lattice_VST3 lattice_tests --parallel
+      - name: Run DSP tests (MSVC)
+        run: ctest --test-dir build -C Release -R "^(analysis|envelope|smoother|vco|ladder|oversampler|engine)" --output-on-failure
+      - name: Validate with pluginval
+        shell: bash
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip > /dev/null
+          ./pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests \
+            --validate "build/plugin/Lattice_artefacts/Release/VST3/Lattice.vst3"
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lattice-VST3-Windows
+          path: build/plugin/Lattice_artefacts/Release/VST3/
+          if-no-files-found: error
