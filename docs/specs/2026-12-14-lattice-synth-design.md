@@ -101,7 +101,7 @@ The owner picked option 1.
 
 ### How it's built
 
-- C++20, JUCE 8, CMake, Catch2 for tests.
+- C++20, JUCE 9 (9.0.7, current stable), CMake, Catch2 v3 for tests.
 - Build targets:
   - **VST3**, the deliverable.
   - **Standalone**, for quick checks.
