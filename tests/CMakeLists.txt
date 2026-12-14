@@ -4,6 +4,8 @@ add_executable(lattice_tests
   test_envelope.cpp
   test_vco.cpp
   test_ladder.cpp
+  test_oversampler.cpp
+  test_vco_alias.cpp
 )
 target_include_directories(lattice_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(lattice_tests PRIVATE lattice_dsp Catch2::Catch2WithMain)

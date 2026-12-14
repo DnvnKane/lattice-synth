@@ -2,6 +2,7 @@ add_library(lattice_dsp STATIC
   src/Envelope.cpp
   src/Vco.cpp
   src/LadderFilter.cpp
+  src/Oversampler.cpp
 )
 target_include_directories(lattice_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(MSVC)
