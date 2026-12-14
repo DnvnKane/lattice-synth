@@ -3,6 +3,7 @@ add_library(lattice_dsp STATIC
   src/Vco.cpp
   src/LadderFilter.cpp
   src/Oversampler.cpp
+  src/Engine.cpp
 )
 target_include_directories(lattice_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(MSVC)
