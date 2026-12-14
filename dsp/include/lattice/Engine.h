@@ -45,7 +45,7 @@ public:
     void setParams(const EngineParams& p); // once per block, before process(); smoothed internally
     // events sorted by sampleOffset; any numSamples >= 0
     void process(const MidiEvent* events, int numEvents, float* outL, float* outR, int numSamples);
-    int latencySamples() const { return os_.latencySamples(); }
+    int latencySamples() const { return os_.downsampleLatency(); } // the voice is generated at 4x: decimation only
 
 private:
     void handle(const MidiEvent& e);
@@ -64,6 +64,7 @@ private:
     Oversampler4x os_;
     Smoother sMix_, sLogCutoff_, sRes_, sDrive_, sEnvAmt_, sLadderOut_, sMaster_;
     Smoother sSaw_, sSquare_, sTri_, sSub_, sSubWave_, sUltra_, sPw_, sMetal_, sPitchOffset_;
+    Smoother sEnv1Velo_, sEnv2Velo_, sBendRange_;
 
     std::array<int, 16> held_{};
     int numHeld_ = 0;

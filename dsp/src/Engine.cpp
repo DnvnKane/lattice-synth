@@ -18,7 +18,8 @@ void Engine::prepare(double hostSampleRate, int /*maxBlockSize*/) {
     env2_.reset();
     os_.reset();
     for (Smoother* s : {&sMix_, &sLogCutoff_, &sRes_, &sDrive_, &sEnvAmt_, &sLadderOut_, &sMaster_, &sSaw_, &sSquare_,
-                        &sTri_, &sSub_, &sSubWave_, &sUltra_, &sPw_, &sMetal_, &sPitchOffset_})
+                        &sTri_, &sSub_, &sSubWave_, &sUltra_, &sPw_, &sMetal_, &sPitchOffset_, &sEnv1Velo_,
+                        &sEnv2Velo_, &sBendRange_})
         s->setSampleRate(osSr_, 0.02f);
     numHeld_ = 0;
     bend_ = 0.0f;
@@ -35,7 +36,8 @@ void Engine::setParams(const EngineParams& p) {
         {&sMaster_, p.masterVolume}, {&sSaw_, p.vco1.saw},        {&sSquare_, p.vco1.square},
         {&sTri_, p.vco1.tri},        {&sSub_, p.vco1.sub},        {&sSubWave_, p.vco1.subWave},
         {&sUltra_, p.vco1.ultra},    {&sPw_, p.vco1.pw},          {&sMetal_, p.vco1.metal},
-        {&sPitchOffset_, pitchOffset}};
+        {&sPitchOffset_, pitchOffset}, {&sEnv1Velo_, p.env1Velo}, {&sEnv2Velo_, p.env2Velo},
+        {&sBendRange_, p.bendRangeSemis}};
     for (auto [s, v] : targets) {
         if (haveParams_) s->setTarget(v);
         else s->snap(v);
@@ -97,6 +99,7 @@ void Engine::handle(const MidiEvent& e) {
 float Engine::renderOversampled() {
     const float mix = sMix_.next(), logCutoff = sLogCutoff_.next(), res = sRes_.next(), drive = sDrive_.next();
     const float envAmt = sEnvAmt_.next(), ladderOut = sLadderOut_.next(), pitchOffset = sPitchOffset_.next();
+    const float env1Velo = sEnv1Velo_.next(), env2Velo = sEnv2Velo_.next(), bendRange = sBendRange_.next();
     VcoParams vp{sSaw_.next(), sSquare_.next(), sTri_.next(), sSub_.next(),
                  sSubWave_.next(), sUltra_.next(), sPw_.next(), sMetal_.next()};
 
@@ -104,9 +107,9 @@ float Engine::renderOversampled() {
     const float e2 = env2_.process();
     if (env2_.stage() == Envelope::Stage::Idle) return 0.0f; // VCA closed: skip the voice
 
-    const float velo1 = 1.0f - p_.env1Velo * (1.0f - velocity_);
-    const float velo2 = 1.0f - p_.env2Velo * (1.0f - velocity_);
-    const float semis = static_cast<float>(currentNote_ - 69) + pitchOffset + bend_ * p_.bendRangeSemis;
+    const float velo1 = 1.0f - env1Velo * (1.0f - velocity_);
+    const float velo2 = 1.0f - env2Velo * (1.0f - velocity_);
+    const float semis = static_cast<float>(currentNote_ - 69) + pitchOffset + bend_ * bendRange;
     vco1_.setParams(vp);
     const float x = vco1_.process(440.0f * std::exp2(semis / 12.0f)) * mix;
 

@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <random>
+#include "lattice/Oversampler.h"
 
 namespace lattice {
 
@@ -29,6 +30,9 @@ private:
     VcoParams p_{};
     double phase_ = 0.0;
     bool subFlip_ = false;
+    double foldPrev_ = 0.0;
+    // The Metalizer fold runs at 4x the voice rate, decimated by two half-band stages.
+    HalfbandFir foldDown16_{23}, foldDown8_{23};
     double ultraLfoB_ = 0.0, ultraLfoC_ = 0.0;
     // drift
     float driftCents_ = 0.0f;

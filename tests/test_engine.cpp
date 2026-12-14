@@ -237,3 +237,47 @@ TEST_CASE("engine: parameter change is smooth") {
     };
     REQUIRE(maxStep(48000 - 1, 48000 + 2400) <= 2.0f * maxStep(48000 + 4800, 48000 + 9600));
 }
+
+namespace {
+// Max sample-to-sample step right after a parameter change, against the steady-state step after it.
+// Near-sine tone (saw through a 200 Hz LP24); `change` mutates the params at t = 1 s.
+template <typename F> std::pair<float, float> stepAroundChange(EngineParams p, F change, float velocity = 1.0f) {
+    p.ladderCutoffHz = 200.0f;
+    Engine eng;
+    eng.prepare(48000.0, 480);
+    std::vector<float> x(48000 * 2), r(x.size());
+    MidiEvent noteOn{0, MidiEvent::Type::NoteOn, 48, velocity};
+    for (size_t start = 0; start < x.size(); start += 480) {
+        if (start == 48000) change(p);
+        eng.setParams(p);
+        eng.process(start == 0 ? &noteOn : nullptr, start == 0 ? 1 : 0, &x[start], &r[start], 480);
+    }
+    auto maxStep = [&](size_t from, size_t to) {
+        float m = 0.0f;
+        for (size_t i = from + 1; i < to; ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+        return m;
+    };
+    return {maxStep(48000 - 1, 48000 + 2400), maxStep(48000 + 4800, 48000 + 9600)};
+}
+} // namespace
+
+TEST_CASE("engine: env2 sustain change is smooth") {
+    EngineParams p;
+    p.env2S = 1.0f;
+    auto [atChange, steady] = stepAroundChange(p, [](EngineParams& q) { q.env2S = 0.1f; });
+    REQUIRE(atChange <= 2.0f * std::max(steady, 1e-4f) * 10.0f); // steady is 10x quieter after the drop
+}
+
+TEST_CASE("engine: velo amount change is smooth") {
+    EngineParams p;
+    p.env2Velo = 0.0f;
+    auto [atChange, steady] = stepAroundChange(p, [](EngineParams& q) { q.env2Velo = 1.0f; }, 0.3f);
+    REQUIRE(atChange <= 2.0f * steady / 0.3f);
+}
+
+TEST_CASE("engine: reports downsample-only latency") {
+    Engine eng;
+    eng.prepare(48000.0, 512);
+    Oversampler4x os;
+    REQUIRE(eng.latencySamples() == os.downsampleLatency());
+}

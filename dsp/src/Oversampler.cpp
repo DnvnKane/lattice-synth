@@ -79,6 +79,10 @@ int Oversampler4x::latencySamples() const {
     return static_cast<int>(std::ceil(base));
 }
 
+int Oversampler4x::downsampleLatency() const {
+    return static_cast<int>(std::lround(downShort_.groupDelay() / 4.0 + downLong_.groupDelay() / 2.0));
+}
+
 void Oversampler4x::upsample(float in, float out[4]) {
     float mid[2];
     upLong_.push(2.0f * in);

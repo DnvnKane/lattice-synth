@@ -51,3 +51,17 @@ TEST_CASE("oversampler: latency is reported correctly") {
     Oversampler4x os;
     REQUIRE(static_cast<double>(peak) - 10.0 == Catch::Approx(os.latencySamples()).margin(1.0));
 }
+
+TEST_CASE("oversampler: downsample-only latency is reported correctly") {
+    Oversampler4x os;
+    std::vector<float> out;
+    for (int n = 0; n < 256; ++n) {
+        float block[4] = {0, 0, 0, 0};
+        if (n == 10) block[0] = 1.0f;
+        out.push_back(os.downsample(block));
+    }
+    size_t peak = 0;
+    for (size_t i = 0; i < out.size(); ++i)
+        if (std::fabs(out[i]) > std::fabs(out[peak])) peak = i;
+    REQUIRE(static_cast<double>(peak) - 10.0 == Catch::Approx(os.downsampleLatency()).margin(1.0));
+}

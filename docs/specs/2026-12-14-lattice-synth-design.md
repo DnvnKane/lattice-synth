@@ -580,6 +580,8 @@ Owner's checks in Reaper:
    - All three VCOs, noise, external input, Audio Mod, sync, the mixer and
      its routing, the Steiner-Parker filter, filter routing, Brute Factor,
      oversampling, ENV 3, LFO 1–3, the analog effects, glide and legato.
+   - Ladder: add the per-stage tanh saturation (Huovilainen style) described above. Milestone 1
+     shipped with input-stage saturation only.
    - **The owner judges the sound here.** If it doesn't fit, they can stop.
 3. **Modulation matrix.**
    - The matrix engine, the grid's MOD mode and the first custom panel.

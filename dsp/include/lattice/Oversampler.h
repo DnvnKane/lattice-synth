@@ -22,7 +22,8 @@ class Oversampler4x {
 public:
     Oversampler4x();
     void reset();
-    int latencySamples() const;            // at the BASE rate, rounded up
+    int latencySamples() const;            // up + down round trip, at the BASE rate, rounded up
+    int downsampleLatency() const;         // downsample() alone, at the BASE rate, rounded to nearest
     void upsample(float in, float out[4]); // base-rate sample -> 4 oversampled samples
     float downsample(const float in[4]);   // 4 oversampled samples -> 1 base-rate sample
 

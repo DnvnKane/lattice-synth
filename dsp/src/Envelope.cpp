@@ -29,6 +29,7 @@ void Envelope::updateCoefficients() {
     // Decay/release: within 1% (x0.01) of target after the stage time.
     decayCoef_ = static_cast<float>(std::exp(-std::log(100.0) / (decayS_ * sr_)));
     releaseCoef_ = static_cast<float>(std::exp(-std::log(100.0) / (releaseS_ * sr_)));
+    sustainCoef_ = static_cast<float>(std::exp(-1.0 / (0.005 * sr_))); // sustain-knob changes glide over ~5 ms
     delaySamples_ = std::lround(delayS_ * sr_);
 }
 
@@ -69,7 +70,7 @@ float Envelope::process() {
         }
         break;
     case Stage::Sustain:
-        level_ = sustain_; // follows sustain changes
+        level_ = sustain_ + sustainCoef_ * (level_ - sustain_); // follows sustain changes without a step
         break;
     case Stage::Release:
         level_ *= releaseCoef_;

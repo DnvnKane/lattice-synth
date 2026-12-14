@@ -22,25 +22,25 @@ inline double polyBlep(double t, double dt) {
     return 0.0;
 }
 
-// Band-limited ramp residual (integrated polyBlep).
-inline double polyBlamp(double t, double dt) {
-    if (t < dt) {
-        t = t / dt - 1.0;
-        return -1.0 / 3.0 * t * t * t;
-    }
-    if (t > 1.0 - dt) {
-        t = (t - 1.0) / dt + 1.0;
-        return 1.0 / 3.0 * t * t * t;
-    }
-    return 0.0;
-}
-
 inline double blepSaw(double phase, double dt) { return 2.0 * phase - 1.0 - polyBlep(phase, dt); }
 
 // Reflective (triangle) wavefolder: identity on [-1, 1], folds beyond.
 inline double fold(double x) {
     double u = frac((x + 1.0) * 0.25);
     return u < 0.5 ? 4.0 * u - 1.0 : 3.0 - 4.0 * u;
+}
+// Antiderivative of fold(): periodic (fold averages to zero over a period), written in u = frac((x+1)/4).
+inline double foldAntiderivative(double x) {
+    double u = frac((x + 1.0) * 0.25);
+    return u < 0.5 ? 8.0 * u * u - 4.0 * u : 12.0 * u - 8.0 * u * u - 4.0;
+}
+
+// First-order ADAA: the average of fold() over the segment from the previous input to this one.
+// Suppresses the aliasing from the fold's sharp corners.
+inline double foldAdaa(double x, double prev) {
+    const double d = x - prev;
+    if (std::fabs(d) < 1e-6) return fold(0.5 * (x + prev));
+    return (foldAntiderivative(x) - foldAntiderivative(prev)) / d;
 }
 } // namespace
 
@@ -60,6 +60,9 @@ void Vco::setDrift(float cents, uint32_t seed) {
 void Vco::reset(float phase) {
     phase_ = frac(phase);
     subFlip_ = false;
+    foldPrev_ = 0.0;
+    foldDown16_.reset();
+    foldDown8_.reset();
     ultraLfoB_ = 0.0;
     ultraLfoC_ = 0.25;
 }
@@ -100,11 +103,28 @@ float Vco::process(float freqHz) {
     }
 
     if (p_.tri > 0.0f) {
-        // Peak +1 at phase 0, trough -1 at phase 0.5; slope 4/cycle, corners band-limited with polyBLAMP.
-        double tri = 4.0 * std::fabs(ph - 0.5) - 1.0;
-        tri += 4.0 * dt * (polyBlamp(ph, dt) - polyBlamp(frac(ph + 0.5), dt));
-        if (p_.metal > 0.0f) tri = fold(tri * (1.0 + 7.0 * p_.metal));
-        out += p_.tri * tri;
+        // Triangle (peak +1 at phase 0, trough -1 at phase 0.5) and Metalizer fold, computed at 4 exact
+        // sub-steps per sample (16x the host rate) with ADAA on the fold, then decimated. The triangle
+        // always takes this path (the fold is the identity at metal 0), so engaging the Metalizer never
+        // shifts its timing.
+        double sub4[4];
+        double prev = foldPrev_;
+        const double gain = 1.0 + 7.0 * p_.metal;
+        for (int k = 0; k < 4; ++k) {
+            // exact triangle at the sub-step phase (corner kinks are handled by the 16x rate + ADAA)
+            const double q = frac(ph - 0.75 * dt + (k + 1) * 0.25 * dt);
+            const double d = (4.0 * std::fabs(q - 0.5) - 1.0) * gain;
+            sub4[k] = foldAdaa(d, prev);
+            prev = d;
+        }
+        foldPrev_ = prev;
+        foldDown16_.push(static_cast<float>(sub4[0]));
+        foldDown16_.push(static_cast<float>(sub4[1]));
+        foldDown8_.push(foldDown16_.output());
+        foldDown16_.push(static_cast<float>(sub4[2]));
+        foldDown16_.push(static_cast<float>(sub4[3]));
+        foldDown8_.push(foldDown16_.output());
+        out += p_.tri * foldDown8_.output();
     }
 
     if (p_.sub > 0.0f) {

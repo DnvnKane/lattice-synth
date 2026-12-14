@@ -32,7 +32,10 @@ float LadderFilter::process(float xIn) {
     const double S = G * G * G * s_[0] * invOnePlusG + G * G * s_[1] * invOnePlusG +
                      G * s_[2] * invOnePlusG + s_[3] * invOnePlusG;
     dcFlip_ = -dcFlip_; // tiny alternating offset keeps the feedback path out of denormals
-    const double x = xIn * driveGain_ * (1.0 + k_); // (1+k): passband gain compensation
+    // (1+k) restores the low-pass passband that resonance feedback pulls down (manual §4.12).
+    // HP and BP passbands are not reduced by the feedback, so they get no compensation.
+    const double comp = mode_ == LadderMode::LP ? 1.0 + k_ : 1.0;
+    const double x = xIn * driveGain_ * comp;
     const double u = (x - k_ * S) / (1.0 + k_ * G * G * G * G) + dcFlip_;
     const double y0 = std::tanh(u);
 

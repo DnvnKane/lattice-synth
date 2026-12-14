@@ -22,7 +22,7 @@ private:
 
     double sr_ = 48000.0;
     float delayS_ = 0.0f, attackS_ = 0.002f, decayS_ = 0.3f, sustain_ = 1.0f, releaseS_ = 0.1f;
-    float attackCoef_ = 0.0f, decayCoef_ = 0.0f, releaseCoef_ = 0.0f;
+    float attackCoef_ = 0.0f, decayCoef_ = 0.0f, releaseCoef_ = 0.0f, sustainCoef_ = 0.0f;
     long delaySamples_ = 0, delayCounter_ = 0;
     Stage stage_ = Stage::Idle;
     float level_ = 0.0f;

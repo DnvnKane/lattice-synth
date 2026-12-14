@@ -133,3 +133,12 @@ TEST_CASE("ladder: stable at 768k and at extremes") {
         }
     }
 }
+
+TEST_CASE("ladder: HP passband does not rise with resonance") {
+    Setup s;
+    s.mode = LadderMode::HP;
+    double flat = gainDb(s, 10000.0);
+    s.res = 0.8f;
+    REQUIRE(gainDb(s, 10000.0) == Catch::Approx(flat).margin(3.0));
+}
+
