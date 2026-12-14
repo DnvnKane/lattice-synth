@@ -16,6 +16,10 @@ include(FetchContent)
 
 add_subdirectory(dsp)
 
+if(LATTICE_BUILD_TOOLS)
+  add_subdirectory(tools/render)
+endif()
+
 if(LATTICE_BUILD_TESTS)
   FetchContent_Declare(Catch2
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
